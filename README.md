@@ -14,13 +14,18 @@
 
 ## أسهل طريقة للبدء
 
-### الخيار أ — بدون Mac (GitHub Actions)
-1. أنشئ مستودعًا جديدًا على GitHub وارفع محتويات مجلد `signer-app` إليه.
-2. افتح تبويب **Actions** → **Build unsigned IPA** → **Run workflow**.
-3. بعد انتهاء البناء (≈ 5–8 دقائق) نزّل الـ Artifact **Signer-unsigned-ipa** (ملف `Signer-unsigned.ipa`).
-4. وقّع هذا الملف بشهادتك (عبر مزوّد الشهادة أو أداة التوقيع التي تستخدمها) ثم ثبّته على جهازك، وبعدها يستطيع التطبيق توقيع بقية ملفات IPA بنفسه.
+### الخيار أ — بدون Mac (Codemagic — مجاني ويشتغل مع الحسابات الجديدة)
+1. سجّل في [Codemagic](https://codemagic.io/signup) بحساب GitHub (Authorize).
+2. Add application → اختر مستودع GitHub: `ana05449965-maker/signer-app`.
+3. اختر **iOS App** ثم **codemagic.yaml** (المشروع يحتوي `codemagic.yaml` جاهزًا).
+4. اختر الـ Workflow: **Signer unsigned IPA** → **Start new build**.
+5. بعد 5–10 دقائق نزّل الـ Artifact: **`Signer-unsigned.ipa`**.
+6. وقّع هذا الملف بشهادتك (عبر مزوّد الشهادة أو أداة التوقيع لديك) ثم ثبّته على جهازك، وبعدها يستطيع التطبيق توقيع بقية ملفات IPA بنفسه.
 
-> الـ IPA الناتج غير موقّع (`CODE_SIGNING_ALLOWED=NO`) لأن البناء في CI لا يحتاج حساب مطوّر.
+> Codemagic يعطي 500 دقيقة macOS مجانية شهريًا. البناء لا يحتاج حساب مطوّر Apple (`CODE_SIGNING_ALLOWED=NO`).
+
+### الخيار أ-بديل — GitHub Actions (قد يتأخر على الحسابات الجديدة)
+نفس المشروع يحتوي `.github/workflows/build-unsigned-ipa.yml`: ارفعه على GitHub → Actions → **Build unsigned IPA** → Run workflow. ملاحظة: macOS runners على الحسابات الجديدة قد تبقى في الطابور طويلًا (هذا ما حدث مع حساب أُنشئ حديثًا)، بينما Ubuntu يعمل فورًا.
 
 ### الخيار ب — على Mac بأمر واحد
 ```bash
@@ -51,6 +56,7 @@ chmod +x scripts/*.sh
 | `manifest-proxy/` | Cloudflare Worker صغير لخدمة manifest عبر HTTPS (مطلوب لتثبيت OTA الفعلي على iOS) |
 | `scripts/` | `setup.sh` (أمر واحد على Mac)، `bootstrap.sh` (جلب الاعتماديات)، `generate.sh` (توليد مشروع Xcode) |
 | `.github/workflows/` | بناء تلقائي لـ IPA غير موقّع على GitHub بدون Mac |
+| `codemagic.yaml` | إعداد بناء غير موقّع على Codemagic (الخيار الموصى به للحسابات الجديدة) |
 | `project.yml` | تعريف مشروع XcodeGen |
 
 ---

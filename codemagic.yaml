@@ -1,0 +1,53 @@
+# Codemagic CI configuration — builds an UNSIGNED device IPA for Signer.
+# Docs: https://docs.codemagic.io/yaml/yaml-getting-started/
+# No Apple account or signing certificate is needed for this build.
+
+workflows:
+  signer-unsigned-ipa:
+    name: Signer unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      vars:
+        XCODE_PROJECT: Signer.xcodeproj
+        XCODE_SCHEME: Signer
+    scripts:
+      - name: Install XcodeGen
+        script: |
+          command -v xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen --version
+
+      - name: Fetch zsign and OpenSSL
+        script: |
+          chmod +x scripts/*.sh
+          ./scripts/bootstrap.sh
+
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+
+      - name: Build unsigned app
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/Signer.app dist/Payload/
+          cd dist
+          zip -qry ../Signer-unsigned.ipa Payload
+          ls -lh ../Signer-unsigned.ipa
+
+    artifacts:
+      - Signer-unsigned.ipa
