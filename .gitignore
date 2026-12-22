@@ -1,0 +1,11 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcodeproj/
+*.xcworkspace/
+
+# Fetched by scripts/bootstrap.sh (not committed)
+vendor/zsign/
+vendor/openssl/

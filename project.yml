@@ -1,0 +1,66 @@
+name: Signer
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: ar
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_BITCODE: "NO"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+
+targets:
+  Signer:
+    type: application
+    platform: iOS
+    sources:
+      - path: Signer
+        excludes:
+          - "Resources/Info.plist"
+      # zsign core (MIT). zsign.cpp is the CLI entry point and is excluded.
+      - path: vendor/zsign/src
+        excludes:
+          - "zsign.cpp"
+          - "third-party/minizip/iowin32.c"
+          - "third-party/minizip/iowin32.h"
+          - "third-party/minizip/mztools.c"
+          - "third-party/minizip/mztools.h"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.signer
+        PRODUCT_NAME: Signer
+        INFOPLIST_FILE: Signer/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: Signer/Bridge/SignerBridge.h
+        CLANG_CXX_LANGUAGE_STANDARD: "c++11"
+        CLANG_CXX_LIBRARY: "libc++"
+        GCC_C_LANGUAGE_STANDARD: gnu11
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/vendor/zsign/src"
+          - "$(SRCROOT)/vendor/zsign/src/common"
+          - "$(SRCROOT)/vendor/zsign/src/third-party/zlib"
+          - "$(SRCROOT)/vendor/openssl/OpenSSL.xcframework/ios-arm64/OpenSSL.framework/Headers"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "ZSIGN_VERSION=0.1.0"
+    dependencies:
+      - framework: vendor/openssl/OpenSSL.xcframework
+        embed: true
+        codeSign: true
+
+schemes:
+  Signer:
+    build:
+      targets:
+        Signer: all
+    run:
+      config: Debug
+    archive:
+      config: Release

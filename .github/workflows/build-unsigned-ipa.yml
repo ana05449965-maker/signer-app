@@ -1,0 +1,56 @@
+name: Build unsigned IPA
+
+# Builds Signer on a macOS runner without any Apple account.
+# Download the "Signer-unsigned-ipa" artifact, then sign it with your certificate
+# (using your signing app / service) and install it on your device.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Fetch zsign + OpenSSL
+        run: ./scripts/bootstrap.sh
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Signer.xcodeproj \
+            -scheme Signer \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/Signer.app dist/Payload/
+          cd dist
+          zip -qry ../Signer-unsigned.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Signer-unsigned-ipa
+          path: Signer-unsigned.ipa
+          if-no-files-found: error
