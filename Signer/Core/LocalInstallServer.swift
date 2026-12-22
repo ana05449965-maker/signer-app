@@ -191,7 +191,10 @@ final class LocalInstallServer: ObservableObject {
             let end = min(offset + chunkSize, body.count)
             let chunk = body.subdata(in: offset..<end)
             let isLast = end >= body.count
-            connection.send(content: chunk, contentContext: .defaultMessage, isComplete: isLast) { error in
+            connection.send(content: chunk,
+                            contentContext: .defaultMessage,
+                            isComplete: isLast,
+                            completion: .contentProcessed { error in
                 if error != nil {
                     connection.cancel()
                     return
@@ -202,7 +205,7 @@ final class LocalInstallServer: ObservableObject {
                 }
                 offset = end
                 sendNext()
-            }
+            })
         }
         sendNext()
     }
