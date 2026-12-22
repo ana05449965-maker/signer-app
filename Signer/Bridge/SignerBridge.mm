@@ -226,11 +226,27 @@ extern "C" int snr_p12_info(const char *p12Path,
         if (notAfterEpoch) {
             *notAfterEpoch = 0;
             const ASN1_TIME *notAfter = X509_get0_notAfter(cert);
-            struct tm tmValue;
-            memset(&tmValue, 0, sizeof(tmValue));
-            if (notAfter && ASN1_TIME_to_tm(notAfter, &tmValue)) {
-                const time_t stamp = timegm(&tmValue);
-                if (stamp > 0) *notAfterEpoch = (long long)stamp;
+            if (notAfter) {
+                // Format with OpenSSL ("Dec 22 12:00:00 2027 GMT") and parse with Foundation.
+                BIO *mem = BIO_new(BIO_s_mem());
+                if (mem) {
+                    if (ASN1_TIME_print(mem, notAfter) == 1) {
+                        char *data = NULL;
+                        const long len = BIO_get_mem_data(mem, &data);
+                        if (data && len > 0) {
+                            NSString *text = [[NSString alloc] initWithBytes:data length:(NSUInteger)len encoding:NSASCIIStringEncoding];
+                            NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+                            formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+                            formatter.timeZone = [NSTimeZone timeZoneWithAbbreviation:@"GMT"];
+                            formatter.dateFormat = @"MMM d HH:mm:ss yyyy Z";
+                            NSDate *date = text ? [formatter dateFromString:text] : nil;
+                            if (date) {
+                                *notAfterEpoch = (long long)[date timeIntervalSince1970];
+                            }
+                        }
+                    }
+                    BIO_free(mem);
+                }
             }
         }
 

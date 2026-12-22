@@ -106,8 +106,9 @@ struct SignView: View {
 
                 if !state.logLines.isEmpty {
                     Section("السجل") {
-                        ForEach(Array(state.logLines.prefix(8).enumerated()), id: \.offset) { _, line in
-                            Text(line)
+                        let lines = Array(state.logLines.prefix(8))
+                        ForEach(lines.indices, id: \.self) { index in
+                            Text(lines[index])
                                 .font(.caption.monospaced())
                                 .foregroundStyle(.secondary)
                         }
